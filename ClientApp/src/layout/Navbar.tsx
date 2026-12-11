@@ -61,6 +61,17 @@ export default function Navbar() {
       >
         Import
       </NavLink>
+      
+      <NavLink
+        to="/settings"
+        className={({ isActive }) =>
+          `text-tactical-text2 hover:text-tactical-cyan ${
+            isActive ? "text-tactical-cyan font-semibold" : ""
+          }`
+        }
+      >
+        Settings
+      </NavLink>
     </nav>
   );
 }
