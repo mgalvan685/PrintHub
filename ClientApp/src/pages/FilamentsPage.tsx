@@ -20,7 +20,7 @@ export default function FilamentsPage() {
         </TacticalButton>
       </div>
 
-      <FilamentsTable filaments={filaments.data} />
+      <FilamentsTable filaments={filaments.data ?? []} />
 
       {showModal && (
         <AddFilamentModal

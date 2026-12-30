@@ -20,7 +20,7 @@ export default function MaterialsPage() {
         </TacticalButton>
       </div>
 
-      <MaterialsTable materials={materials.data} />
+      <MaterialsTable materials={materials.data ?? []} />
 
       {showModal && (
         <AddMaterialModal

@@ -1,8 +1,8 @@
 import { api } from "./axios";
-import type { NewFilamentDto } from "../types/filament";
+import type { FilamentDto, NewFilamentDto } from "../types/filament";
 
 export const getFilaments = () =>
-  api.get("/filaments").then(r => r.data);
+  api.get<FilamentDto[]>("/filaments").then(r => r.data);
 
 export const createFilament = (dto: NewFilamentDto) =>
   api.post("/filaments", dto).then(r => r.data);

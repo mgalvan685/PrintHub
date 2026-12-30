@@ -463,6 +463,101 @@ public class ProjectServiceTests : IDisposable
 
     #endregion
 
+    #region GetAllLookupAsync Tests
+
+    [Fact]
+    public async Task GetLookupAsync_ReturnsProjectsAlphabetically()
+    {
+        // Arrange
+        var project1 = new Project
+        {
+            Name = "Zelda",
+            Printer_ID = _testPrinter.Id,
+            Created_By = "TestUser"
+        };
+
+        var project2 = new Project
+        {
+            Name = "Dragon",
+            Printer_ID = _testPrinter.Id,
+            Created_By = "TestUser"
+        };
+
+        var project3 = new Project
+        {
+            Name = "Apple",
+            Printer_ID = _testPrinter.Id,
+            Created_By = "TestUser"
+        };
+
+        var project4 = new Project
+        {
+            Name = "Dragon",
+            Printer_ID = _testPrinter.Id,
+            Created_By = "TestUser"
+        };
+
+        _context.Projects.AddRange(
+            project1,
+            project2,
+            project3,
+            project4);
+
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetLookupAsync();
+
+        // Assert
+        Assert.Equal(4, result.Count);
+
+        Assert.Equal("Apple", result[0].Name);
+        Assert.Equal("Dragon", result[1].Name);
+        Assert.Equal("Dragon", result[2].Name);
+        Assert.Equal("Zelda", result[3].Name);
+
+        Assert.Equal(project2.Id, result[1].Id);
+        Assert.Equal(project4.Id, result[2].Id);
+    }
+
+    [Fact]
+    public async Task GetLookupAsync_ReturnsProjectIds()
+    {
+        // Arrange
+        var project = new Project
+        {
+            Name = "Dragon",
+            Printer_ID = _testPrinter.Id,
+            Created_By = "TestUser"
+        };
+
+        _context.Projects.Add(project);
+
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetLookupAsync();
+
+        // Assert
+        Assert.Single(result);
+
+        Assert.Equal(project.Id, result[0].Id);
+        Assert.Equal("Dragon", result[0].Name);
+    }
+
+    [Fact]
+    public async Task GetLookupAsync_WithNoProjects_ReturnsEmptyList()
+    {
+        // Act
+        var result = await _service.GetLookupAsync();
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Empty(result);
+    }
+
+    #endregion
+
     #region UpdateProjectAsync Tests
 
     [Fact]

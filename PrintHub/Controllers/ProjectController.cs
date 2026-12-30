@@ -43,8 +43,14 @@ public class ProjectsController : ControllerBase
     [ProducesResponseType(typeof(List<ProjectDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
-        var projects = await _service.GetAllAsync();
-        return Ok(projects);
+        return Ok(await _service.GetAllAsync());
+    }
+
+    [HttpGet("lookup")]
+    [ProducesResponseType(typeof(List<ProjectLookupDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetLookup()
+    {
+        return Ok(await _service.GetLookupAsync());
     }
 
     [HttpGet("{id}/cost")]

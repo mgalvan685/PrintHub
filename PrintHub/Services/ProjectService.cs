@@ -147,6 +147,20 @@ public class ProjectService : BaseService, IProjectService
         return _mapper.Map<List<ProjectDto>>(projects);
     }
 
+    public async Task<List<ProjectLookupDto>> GetLookupAsync()
+    {
+        var projects = await _db.Projects
+            .Select(p => new ProjectLookupDto
+            {
+                Id = p.Id,
+                Name = p.Name
+            })
+            .OrderBy(p => p.Name)
+            .ThenBy(p => p.Id)  // In case of duplicate names, order by ID as a secondary sort
+            .ToListAsync();
+        return projects;
+    }
+
     public async Task<ProjectDto?> UpdateProjectAsync(
     int id,
     UpdateProjectDto dto)
