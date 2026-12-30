@@ -233,6 +233,55 @@ public class FilamentServiceTests : IDisposable
         Assert.Empty(result);
     }
 
+    [Fact]
+    public async Task GetAllAsync_WithUnusedFilament_SetsCanDeleteTrue()
+    {
+        // Arrange
+        var validationResult = new FluentValidation.Results.ValidationResult();
+        _mockNewValidator.Setup(v => v.ValidateAsync(It.IsAny<NewFilamentDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(validationResult);
+
+        var created = await _service.CreateFilamentAsync(_validNewFilamentDto);
+
+        // Act
+        var result = await _service.GetAllAsync();
+
+        // Assert
+        var filament = Assert.Single(result);
+        Assert.Equal(created.Id, filament.Id);
+        Assert.True(filament.CanDelete);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_WithProjectFilament_SetsCanDeleteFalse()
+    {
+        // Arrange
+        var validationResult = new FluentValidation.Results.ValidationResult();
+        _mockNewValidator.Setup(v => v.ValidateAsync(It.IsAny<NewFilamentDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(validationResult);
+
+        var created = await _service.CreateFilamentAsync(_validNewFilamentDto);
+        var filament = await _context.Filaments.FindAsync(created.Id);
+        Assert.NotNull(filament);
+
+        _context.ProjectFilaments.Add(new ProjectFilament
+        {
+            Filament_ID = created.Id,
+            Filament = filament,
+            Usage_G = 100,
+            Cost_At_Time = 0.025m
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetAllAsync();
+
+        // Assert
+        var dto = Assert.Single(result);
+        Assert.Equal(created.Id, dto.Id);
+        Assert.False(dto.CanDelete);
+    }
+
     #endregion
 
     #region UpdateFilamentAsync Tests
@@ -363,6 +412,36 @@ public class FilamentServiceTests : IDisposable
         Assert.True(result);
         var retrieved = await _service.GetByIdAsync(created.Id);
         Assert.Null(retrieved);
+    }
+
+    [Fact]
+    public async Task DeleteFilamentAsync_WithUsedFilament_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        var validationResult = new FluentValidation.Results.ValidationResult();
+        _mockNewValidator.Setup(v => v.ValidateAsync(It.IsAny<NewFilamentDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(validationResult);
+
+        var created = await _service.CreateFilamentAsync(_validNewFilamentDto);
+        var filament = await _context.Filaments.FindAsync(created.Id);
+        Assert.NotNull(filament);
+
+        _context.ProjectFilaments.Add(new ProjectFilament
+        {
+            Filament_ID = created.Id,
+            Filament = filament,
+            Usage_G = 100,
+            Cost_At_Time = 0.025m
+        });
+        await _context.SaveChangesAsync();
+
+        // Act
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.DeleteFilamentAsync(created.Id));
+
+        // Assert
+        Assert.Equal("This filament cannot be deleted because it is used by a project.", exception.Message);
+        Assert.NotNull(await _service.GetByIdAsync(created.Id));
     }
 
     [Fact]

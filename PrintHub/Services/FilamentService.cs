@@ -71,7 +71,9 @@ public class FilamentService : BaseService, IFilamentService
             Texture = filament.Texture,
             Color = filament.Color,
             Weight_Grams = filament.Weight_Grams,
-            Cost = filament.Cost
+            Cost = filament.Cost,
+            CanDelete = !await _context.ProjectFilaments
+                .AnyAsync(x => x.Filament_ID == filament.Id)
         };
     }
 
@@ -87,7 +89,8 @@ public class FilamentService : BaseService, IFilamentService
                 Texture = f.Texture,
                 Color = f.Color,
                 Weight_Grams = f.Weight_Grams,
-                Cost = f.Cost
+                Cost = f.Cost,
+                CanDelete = !_context.ProjectFilaments.Any(x => x.Filament_ID == f.Id)
             })
             .ToListAsync();
     }
@@ -121,17 +124,30 @@ public class FilamentService : BaseService, IFilamentService
             Texture = filament.Texture,
             Color = filament.Color,
             Weight_Grams = filament.Weight_Grams,
-            Cost = filament.Cost
+            Cost = filament.Cost,
+            CanDelete = !await _context.ProjectFilaments
+                .AnyAsync(x => x.Filament_ID == filament.Id)
         };
     }
 
     public async Task<bool> DeleteFilamentAsync(int id)
     {
-        var filament = await _context.Filaments.FirstOrDefaultAsync(f => f.Id == id);
+        var filament = await _context.Filaments.FindAsync(id);
+
         if (filament == null)
             return false;
 
+        var isUsed = await _context.ProjectFilaments
+            .AnyAsync(pf => pf.Filament_ID == id);
+
+        if (isUsed)
+        {
+            throw new InvalidOperationException(
+                "This filament cannot be deleted because it is used by a project.");
+        }
+
         _context.Filaments.Remove(filament);
+
         await _context.SaveChangesAsync();
 
         return true;

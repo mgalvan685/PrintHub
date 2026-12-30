@@ -9,6 +9,7 @@ public record FilamentDto
     public string Color { get; init; } = string.Empty;      // color of the filament
     public decimal Weight_Grams { get; init; }
     public decimal Cost { get; init; }                      // total cost of the spool
+    public bool CanDelete { get; init; } = true; // indicates if the filament can be deleted (not used in any print jobs)
 }
 
 public class NewFilamentDto

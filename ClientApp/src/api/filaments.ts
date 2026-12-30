@@ -6,3 +6,6 @@ export const getFilaments = () =>
 
 export const createFilament = (dto: NewFilamentDto) =>
   api.post("/filaments", dto).then(r => r.data);
+
+export const deleteFilament = (id: number) =>
+    api.delete(`/filaments/${id}`);
