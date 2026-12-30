@@ -6,3 +6,7 @@ export interface NewMaterialDto {
   cost_Per_Unit: number;
   source?: string | null;
 }
+
+export interface MaterialDto extends NewMaterialDto {
+  id: number;
+}

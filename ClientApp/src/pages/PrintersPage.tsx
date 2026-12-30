@@ -20,7 +20,7 @@ export default function PrintersPage() {
         </TacticalButton>
       </div>
 
-      <PrintersTable printers={printers.data} />
+      <PrintersTable printers={printers.data ?? []} />
 
       {showModal && (
         <AddPrinterModal

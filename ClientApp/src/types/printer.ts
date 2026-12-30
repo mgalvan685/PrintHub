@@ -4,3 +4,7 @@ export interface NewPrinterDto {
   name: string;
   power_Per_Hour: number;
 }
+
+export interface PrinterDto extends NewPrinterDto {
+  id: number;
+}

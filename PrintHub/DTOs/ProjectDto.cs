@@ -47,3 +47,9 @@ public class UpdateProjectDto
 
     public List<NewProjectMaterialDto>? Materials { get; set; }
 }
+
+public class ProjectLookupDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = null!;
+}
