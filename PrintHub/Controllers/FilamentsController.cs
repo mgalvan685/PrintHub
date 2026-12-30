@@ -67,12 +67,24 @@ public class FilamentsController : ControllerBase
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id)
     {
-        var deleted = await _service.DeleteFilamentAsync(id);
-        if (!deleted)
-            return NotFound();
+        try
+        {
+            var deleted = await _service.DeleteFilamentAsync(id);
 
-        return NoContent();
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new
+            {
+                message = ex.Message
+            });
+        }
     }
 }

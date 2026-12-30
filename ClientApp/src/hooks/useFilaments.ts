@@ -1,5 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { getFilaments, createFilament } from "../api/filaments";
+import { getFilaments, createFilament, deleteFilament } from "../api/filaments";
 import type { NewFilamentDto } from "../types/filament";
 
 export const useFilaments = () => {
@@ -13,5 +13,10 @@ export const useFilaments = () => {
     onSuccess: () => filaments.refetch()
   });
 
-  return { filaments, addFilament };
+  const removeFilament = useMutation({
+    mutationFn: (id: number) => deleteFilament(id),
+    onSuccess: () => filaments.refetch()
+  });
+
+  return { filaments, addFilament, removeFilament };
 };
