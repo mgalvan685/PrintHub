@@ -33,9 +33,7 @@ public class ProjectService : BaseService, IProjectService
         return await CreateProjectInternalAsync(dto, null);
     }
 
-    public async Task<ProjectDto> CreateProjectAsync(
-        NewProjectDto dto,
-        int legacyId)
+    public async Task<ProjectDto> CreateProjectAsync(NewProjectDto dto, int legacyId)
     {
         return await CreateProjectInternalAsync(dto, legacyId);
     }
@@ -44,6 +42,7 @@ public class ProjectService : BaseService, IProjectService
     NewProjectDto dto,
     int? legacyId)
     {
+        // Validate printer
         var printerExists = await _db.Printers
             .AnyAsync(p => p.Id == dto.Printer_ID);
 
@@ -53,6 +52,7 @@ public class ProjectService : BaseService, IProjectService
                 $"Printer {dto.Printer_ID} does not exist.");
         }
 
+        // Create project
         var project = new Project
         {
             Legacy_Id = legacyId,
@@ -65,10 +65,6 @@ public class ProjectService : BaseService, IProjectService
 
         SetCreatedFields(project);
 
-        _db.Projects.Add(project);
-
-        await _db.SaveChangesAsync();
-
         //
         // FILAMENTS
         //
@@ -78,16 +74,20 @@ public class ProjectService : BaseService, IProjectService
                 .FindAsync(filamentDto.Filament_ID);
 
             if (filament == null)
-                continue;
-
-            _db.ProjectFilaments.Add(new ProjectFilament
             {
-                Project_ID = project.Id,
+                throw new ValidationException(
+                    $"Filament {filamentDto.Filament_ID} does not exist.");
+            }
+
+            project.ProjectFilaments.Add(new ProjectFilament
+            {
                 Filament_ID = filamentDto.Filament_ID,
                 Usage_G = filamentDto.Usage_G,
 
                 // Cost per gram snapshot
-                Cost_At_Time = CostPerUnit(filament.Cost, filament.Weight_Grams)
+                Cost_At_Time = CostPerUnit(
+                    filament.Cost,
+                    filament.Weight_Grams)
             });
         }
 
@@ -100,11 +100,13 @@ public class ProjectService : BaseService, IProjectService
                 .FindAsync(materialDto.Material_ID);
 
             if (material == null)
-                continue;
-
-            _db.ProjectMaterials.Add(new ProjectMaterial
             {
-                Project_ID = project.Id,
+                throw new ValidationException(
+                    $"Material {materialDto.Material_ID} does not exist.");
+            }
+
+            project.ProjectMaterials.Add(new ProjectMaterial
+            {
                 Material_ID = materialDto.Material_ID,
                 Usage = materialDto.Usage,
                 Units = material.Units,
@@ -113,6 +115,9 @@ public class ProjectService : BaseService, IProjectService
                 Cost_At_Time = material.Cost_Per_Unit
             });
         }
+
+        // Save project and relationships together
+        _db.Projects.Add(project);
 
         await _db.SaveChangesAsync();
 
@@ -263,4 +268,10 @@ public class ProjectService : BaseService, IProjectService
     {
         return quantity > 0 ? totalCost / quantity : 0;
     }
+
+    public async Task<Project?> FindByLegacyIdAsync(int legacyId)
+    {
+        return await _db.Projects.FirstOrDefaultAsync(p => p.Legacy_Id == legacyId);
+    }
+
 }

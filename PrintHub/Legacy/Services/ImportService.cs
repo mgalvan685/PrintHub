@@ -5,6 +5,7 @@ using PrintHub.Legacy.Mapping;
 using PrintHub.Legacy.Models;
 using PrintHub.Legacy.Services.Interfaaces;
 using PrintHub.Services.Interfaces;
+using PrintHub.Legacy.Helpers;
 using System.Text.Json;
 
 namespace PrintHub.Legacy.Services;
@@ -53,6 +54,9 @@ public class ImportService : IImportService
 
         foreach (var legacy in legacyItems)
         {
+            if (await _filamentService.FindByLegacyIdAsync(legacy.Id) != null)
+                continue;
+
             var dto = FilamentMapping.ToNewFilamentDto(legacy);
 
             var validation = _filamentValidator.Validate(dto);
@@ -93,6 +97,9 @@ public class ImportService : IImportService
 
         foreach (var legacy in legacyItems)
         {
+            if (await _materialService.FindByLegacyIdAsync(legacy.Id) != null)
+                continue;
+
             var dto = MaterialMapping.ToNewMaterialDto(legacy);
 
             var validation = _materialValidator.Validate(dto);
@@ -133,6 +140,11 @@ public class ImportService : IImportService
 
         foreach (var legacy in legacyItems)
         {
+            if (await _projectService.FindByLegacyIdAsync(legacy.Id) != null)
+                continue;
+
+            var hasErrors = false;
+
             var dto = new NewProjectDto
             {
                 Legacy_Id = legacy.Id,
@@ -142,7 +154,7 @@ public class ImportService : IImportService
                 Printer_ID = defaultPrinterId,
 
                 Print_Time = (decimal)TimeSpan.Parse(legacy.PrintTime).TotalHours,
-                Finishing_Time = legacy.LaborMinutes,
+                Finishing_Time = legacy.LaborMinutes / 60m,
 
                 Filaments = new List<NewProjectFilamentDto>(),
                 Materials = new List<NewProjectMaterialDto>()
@@ -166,6 +178,8 @@ public class ImportService : IImportService
                 }
                 else
                 {
+                    hasErrors = true;
+
                     result.Errors.Add(new ImportError
                     {
                         ItemId = legacy.Id,
@@ -186,14 +200,37 @@ public class ImportService : IImportService
 
                     if (material != null)
                     {
-                        dto.Materials.Add(new NewProjectMaterialDto
+                        try
                         {
-                            Material_ID = material.Id,
-                            Usage = m.AmountUsed
-                        });
+                            var convertedUsage =
+                                LegacyUnitConverter.ConvertMaterialUsage(
+                                    m.AmountUsed,
+                                    m.UsageUnit,
+                                    material.Units);
+
+                            dto.Materials.Add(new NewProjectMaterialDto
+                            {
+                                Material_ID = material.Id,
+                                Usage = convertedUsage
+                            });
+                        }
+                        catch (Exception ex) when (
+                            ex is InvalidOperationException ||
+                            ex is ArgumentException)
+                        {
+                            hasErrors = true;
+
+                            result.Errors.Add(new ImportError
+                            {
+                                ItemId = legacy.Id,
+                                Message = ex.Message
+                            });
+                        }
                     }
                     else
                     {
+                        hasErrors = true;
+
                         result.Errors.Add(new ImportError
                         {
                             ItemId = legacy.Id,
@@ -202,6 +239,9 @@ public class ImportService : IImportService
                     }
                 }
             }
+
+            if (hasErrors)
+                continue;
 
             var validation = _projectValidator.Validate(dto);
 
