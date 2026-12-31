@@ -1,4 +1,5 @@
 ﻿using PrintHub.DTOs;
+using PrintHub.Database.Models;
 
 namespace PrintHub.Services.Interfaces;
 
@@ -11,4 +12,5 @@ public interface IProjectService
     Task<List<ProjectLookupDto>> GetLookupAsync();
     Task<ProjectDto?> UpdateProjectAsync(int id, UpdateProjectDto dto);
     Task<bool> DeleteProjectAsync(int id);
+    Task<Project?> FindByLegacyIdAsync(int legacyId);
 }

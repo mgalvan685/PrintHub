@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Tests/">
     <File Path="PrintHub.Services_Tests/TEST_CREATION_GUIDE.md" />
+    <Project Path="PrintHub.LegacyImport_Tests/PrintHub.LegacyImport_Tests.csproj" Id="7a46329b-e210-410b-a976-83182e2bebb3" />
     <Project Path="PrintHub.Services_Tests/PrintHub.Services_Tests.csproj" />
     <Project Path="PrintHub.Validators_Tests/PrintHub.Validators_Tests.csproj" Id="1e9c1a74-dfd9-4be5-ac5d-96dd66969dea" />
   </Folder>
